@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bodi Social</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* --- التصميم العام (CSS) --- */
+        :root { --primary: #1877f2; --bg: #f0f2f5; --white: #fff; --text: #050505; --gray: #65676b; }
+        body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+
+        /* شاشة الدخول */
+        #loginScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #fff; z-index: 2000; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        .login-box { width: 90%; max-width: 400px; padding: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .google-btn { background: #db4437; color: white; padding: 12px 20px; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 20px; transition: 0.3s; }
+        .google-btn:hover { background: #c53929; }
+
+        /* التطبيق من الداخل */
+        #appContainer { display: none; height: 100%; width: 100%; }
+        
+        /* القائمة الجانبية */
+        .sidebar { width: 260px; background: var(--white); padding: 20px; height: 100%; border-left: 1px solid #ddd; display: flex; flex-direction: column; box-shadow: 2px 0 5px rgba(0,0,0,0.05); z-index: 100; }
+        .menu-btn { padding: 12px; margin-bottom: 8px; cursor: pointer; border-radius: 8px; display: flex; align-items: center; gap: 10px; font-weight: 500; color: #555; transition: 0.2s; }
+        .menu-btn:hover { background: #eff2f5; color: var(--primary); }
+        .menu-btn.active { background: #e7f3ff; color: var(--primary); }
+        .badge { background: #e41e3f; color: white; padding: 2px 8px; border-radius: 10px; font-size: 11px; display: none; }
+
+        /* منطقة المحتوى الوسطى */
+        .main { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; align-items: center; }
+        .feed { width: 100%; max-width: 550px; padding-bottom: 60px; }
+
+        /* تصميم المنشور */
+        .post { background: var(--white); margin-bottom: 15px; padding: 15px; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); animation: fadeIn 0.5s; }
+        .post-header { display: flex; align-items: center; margin-bottom: 12px; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; margin-left: 10px; object-fit: cover; }
+        .post-info h4 { margin: 0; font-size: 15px; }
+        .post-info span { font-size: 12px; color: var(--gray); }
+        .post-content { font-size: 15px; line-height: 1.5; white-space: pre-wrap; margin-bottom: 10px; word-wrap: break-word; }
+        .post-actions { border-top: 1px solid #eee; margin-top: 10px; padding-top: 8px; display: flex; gap: 15px; }
+        
+        /* صندوق الكتابة */
+        .create-post { background: var(--white); padding: 15px; border-radius: 10px; box-shadow: 0 1px 2px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        textarea { width: 100%; height: 80px; padding: 10px; border: none; background: #f0f2f5; border-radius: 8px; resize: none; outline: none; font-family: inherit; font-size: 15px; }
+        
+        /* النوافذ المنبثقة (Modals) */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 3000; justify-content: center; align-items: center; backdrop-filter: blur(2px); }
+        .modal-content { background: white; padding: 25px; width: 90%; max-width: 400px; border-radius: 12px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        
+        /* بطاقات الرسائل */
+        .msg-card { background: #eef; padding: 12px; margin-bottom: 8px; border-radius: 8px; border-right: 4px solid var(--primary); position: relative; text-align: right; }
+        .admin-msg-card { background: #fff3cd; border-right: 4px solid #ffc107; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* تحسينات الموبايل */
+        @media (max-width: 768px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; height: auto; position: fixed; bottom: 0; flex-direction: row; justify-content: space-around; border-top: 1px solid #ccc; padding: 10px; box-shadow: 0 -2px 5px rgba(0,0,0,0.05); }
+            .menu-btn span { display: none; } 
+            .menu-btn i { font-size: 24px; margin: 0; }
+            .menu-btn { margin-bottom: 0; padding: 8px; }
+            .main { margin-bottom: 60px; }
+            .desktop-only { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen">
+        <div class="login-box">
+            <h1 style="color: var(--primary); margin-bottom: 10px;">Bodi Social</h1>
+            <p style="color: #666;">سجل دخولك الآن واستمتع بالتواصل</p>
+            <button class="google-btn" onclick="signIn()">
+                <i class="fab fa-google"></i> تسجيل الدخول عبر Google
+            </button>
+        </div>
+    </div>
+
+    <div id="appContainer">
+        
+        <div class="sidebar">
+            <h2 style="color: var(--primary); text-align: center; margin-bottom: 20px;" class="desktop-only">Bodi Social</h2>
+            <div id="userInfo" style="text-align: center; margin-bottom: 20px; font-size: 14px; color: gray;" class="desktop-only"></div>
+            
+            <div class="menu-btn active" onclick="switchTab('feed', this)"><i class="fas fa-home"></i> <span>الرئيسية</span></div>
+            <div class="menu-btn" onclick="switchTab('inbox', this)">
+                <i class="fas fa-envelope"></i> <span>الرسائل الخاصة</span> <span id="msgBadge" class="badge">0</span>
+            </div>
+            
+            <div id="adminBtn" class="menu-btn" style="display:none" onclick="switchTab('admin', this)">
+                <i class="fas fa-shield-alt"></i> <span>لوحة الإدارة</span> <span id="adminBadge" class="badge">0</span>
+            </div>
+
+            <div class="menu-btn" onclick="openDevModal()"><i class="fas fa-headset"></i> <span>مراسلة المطور</span></div>
+            <div class="menu-btn" onclick="logout()" style="margin-top: auto;"><i class="fas fa-sign-out-alt"></i> <span>خروج</span></div>
+        </div>
+
+        <div class="main">
+            
+            <div id="feedSection" class="feed">
+                <div class="create-post">
+                    <textarea id="postInput" placeholder="بم تفكر اليوم؟"></textarea>
+                    <div style="text-align: left; margin-top: 10px;">
+                        <button onclick="publishPost()" style="background: var(--primary); color: white; border: none; padding: 8px 25px; border-radius: 6px; cursor: pointer; font-weight: bold;">نشر للعامة</button>
+                    </div>
+                </div>
+                <div id="postsLoading" style="text-align: center; margin-top: 20px; color:#777;">جاري تحميل المنشورات...</div>
+                <div id="postsArea"></div>
+            </div>
+
+            <div id="inboxSection" class="feed" style="display: none;">
+                <h3 style="border-bottom: 2px solid var(--primary); padding-bottom: 10px; margin-bottom: 20px;">
+                    <i class="fas fa-inbox"></i> صندوق الوارد
+                </h3>
+                <div id="inboxArea">لا توجد رسائل جديدة.</div>
+            </div>
+
+            <div id="adminSection" class="feed" style="display: none;">
+                <h3 style="border-bottom: 2px solid #ffc107; padding-bottom: 10px; margin-bottom: 20px;">
+                    <i class="fas fa-user-secret"></i> رسائل الدعم الفني (خاصة بالمطور)
+                </h3>
+                <div id="adminMsgArea">جاري البحث عن رسائل...</div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="msgModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 10px;">رسالة خاصة</h3>
+            <p id="msgToName" style="color:gray; font-size:14px;"></p>
+            <textarea id="privateMsgInput" style="height: 100px; border:1px solid #ddd;" placeholder="اكتب رسالتك هنا..."></textarea>
+            <div style="margin-top: 15px; display: flex; justify-content: center; gap: 10px;">
+                <button onclick="sendPrivateMsg()" style="background: var(--primary); color: white; padding: 8px 20px; border:none; border-radius:6px; cursor: pointer;">إرسال</button>
+                <button onclick="closeModal('msgModal')" style="background: #eee; color: #333; padding: 8px 20px; border:none; border-radius:6px; cursor: pointer;">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="devModal" class="modal">
+        <div class="modal-content">
+            <h3><i class="fas fa-code"></i> مراسلة بودي الحاكم</h3>
+            <p style="font-size:13px; color:#666; margin-bottom:10px;">اقتراحك أو شكوتك ستصل للإدارة مباشرة.</p>
+            <textarea id="devMsgInput" style="height: 100px; border:1px solid #ddd;" placeholder="اكتب رسالتك..."></textarea>
+            <div style="margin-top: 15px; display: flex; justify-content: center; gap: 10px;">
+                <button onclick="sendDevMsg()" style="background: var(--primary); color: white; padding: 8px 20px; border:none; border-radius:6px; cursor: pointer;">إرسال</button>
+                <button onclick="closeModal('devModal')" style="background: #eee; color: #333; padding: 8px 20px; border:none; border-radius:6px; cursor: pointer;">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, orderBy, serverTimestamp, where } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+
+        // ----------------------------------------------------
+        // بيانات مشروعك (تم إضافتها تلقائياً)
+        // ----------------------------------------------------
+        const firebaseConfig = {
+            apiKey: "AIzaSyCpumW4giyHrwfOtfT2DYC1BVV1HqNw3g4",
+            authDomain: "bodisocial.firebaseapp.com",
+            projectId: "bodisocial",
+            storageBucket: "bodisocial.firebasestorage.app",
+            messagingSenderId: "610623200510",
+            appId: "1:610623200510:web:c36b6a67ddc3b37a4399af",
+            measurementId: "G-R1ERBZ11V8"
+        };
+
+        // إيميل الأدمن (أنت فقط)
+        const ADMIN_EMAIL = "eidabdallah54@gmail.com"; 
+
+        // تهيئة Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const provider = new GoogleAuthProvider();
+
+        let currentUser = null;
+        let selectedRecipientId = null;
+
+        // --- 1. إدارة الدخول والخروج ---
+        window.signIn = () => signInWithPopup(auth, provider).catch(e => alert("خطأ: " + e.message));
+        window.logout = () => signOut(auth);
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                // إظهار الموقع وإخفاء شاشة الدخول
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('appContainer').style.display = 'flex';
+                
+                // عرض بيانات المستخدم
+                document.getElementById('userInfo').innerHTML = `
+                    <img src="${user.photoURL}" style="width:35px;height:35px;border-radius:50%;vertical-align:middle;border:1px solid #ddd;">
+                    <div style="margin-top:5px; font-weight:bold;">${user.displayName}</div>
+                `;
+                
+                // إذا كان المستخدم هو الأدمن (أنت)
+                if(user.email === ADMIN_EMAIL) {
+                    document.getElementById('adminBtn').style.display = 'flex'; // إظهار زر الإدارة
+                    loadAdminMessages();
+                }
+
+                loadPosts(); // تحميل المنشورات
+                loadMyMessages(); // تحميل الرسائل الخاصة
+            } else {
+                document.getElementById('loginScreen').style.display = 'flex';
+                document.getElementById('appContainer').style.display = 'none';
+            }
+        });
+
+        // --- 2. إدارة المنشورات ---
+        window.publishPost = async () => {
+            const text = document.getElementById('postInput').value;
+            if (!text.trim()) return alert("الرجاء كتابة نص للمنشور");
+            try {
+                await addDoc(collection(db, "posts"), {
+                    content: text,
+                    author: currentUser.displayName,
+                    authorPic: currentUser.photoURL,
+                    authorId: currentUser.uid,
+                    timestamp: serverTimestamp()
+                });
+                document.getElementById('postInput').value = "";
+            } catch(e) { console.error(e); alert("فشل النشر، تأكد من الاتصال"); }
+        };
+
+        // دالة تحويل الوقت (منذ دقيقة، منذ ساعة...)
+        function timeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            if (seconds < 60) return "الآن";
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `منذ ${minutes} دقيقة`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `منذ ${hours} ساعة`;
+            return `منذ ${Math.floor(hours / 24)} يوم`;
+        }
+
+        function loadPosts() {
+            const q = query(collection(db, "posts"), orderBy("timestamp", "desc"));
+            onSnapshot(q, (snapshot) => {
+                document.getElementById('postsLoading').style.display = 'none';
+                const div = document.getElementById('postsArea');
+                div.innerHTML = "";
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    const isMe = data.authorId === currentUser?.uid;
+                    const time = data.timestamp ? timeAgo(new Date(data.timestamp.seconds * 1000)) : "جاري التحميل...";
+                    
+                    // زر المراسلة يظهر للآخرين فقط
+                    const msgBtn = !isMe ? `<button onclick="openMsgModal('${data.authorId}', '${data.author}')" style="color:var(--primary); background:none; border:none; cursor:pointer; font-size:13px;"><i class="far fa-envelope"></i> رسالة خاصة</button>` : '';
+
+                    div.innerHTML += `
+                        <div class="post">
+                            <div class="post-header">
+                                <img src="${data.authorPic}" class="avatar">
+                                <div class="post-info" style="margin-right:10px">
+                                    <h4>${data.author}</h4>
+                                    <span>${time} <i class="fas fa-globe-americas" style="font-size:10px"></i></span>
+                                </div>
+                            </div>
+                            <div class="post-content">${data.content}</div>
+                            <div class="post-actions">
+                                <button style="color:gray; background:none; border:none; cursor:pointer"><i class="far fa-thumbs-up"></i> إعجاب</button>
+                                ${msgBtn}
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+        }
+
+        // --- 3. نظام الرسائل الخاصة ---
+        window.openMsgModal = (uid, name) => {
+            selectedRecipientId = uid;
+            document.getElementById('msgToName').innerText = `إلى: ${name}`;
+            document.getElementById('msgModal').style.display = 'flex';
+        };
+
+        window.sendPrivateMsg = async () => {
+            const txt = document.getElementById('privateMsgInput').value;
+            if(!txt.trim()) return;
+            try {
+                await addDoc(collection(db, "messages"), {
+                    senderId: currentUser.uid,
+                    senderName: currentUser.displayName,
+                    receiverId: selectedRecipientId,
+                    content: txt,
+                    timestamp: serverTimestamp(),
+                    type: "private"
+                });
+                alert("تم الإرسال بنجاح");
+                closeModal('msgModal');
+                document.getElementById('privateMsgInput').value = "";
+            } catch(e) { alert("حدث خطأ"); }
+        };
+
+        function loadMyMessages() {
+            // تحميل الرسائل الموجهة لي فقط
+            const q = query(collection(db, "messages"), where("receiverId", "==", currentUser.uid), orderBy("timestamp", "desc"));
+            onSnapshot(q, (snapshot) => {
+                const badge = document.getElementById('msgBadge');
+                const area = document.getElementById('inboxArea');
+                
+                if (snapshot.empty) {
+                    badge.style.display = 'none';
+                    area.innerHTML = "<div style='text-align:center; padding:20px; color:gray'>لا توجد رسائل جديدة</div>";
+                } else {
+                    badge.style.display = 'inline-block';
+                    badge.innerText = snapshot.size;
+                    area.innerHTML = "";
+                    snapshot.forEach(doc => {
+                        const m = doc.data();
+                        const time = m.timestamp ? timeAgo(new Date(m.timestamp.seconds * 1000)) : "";
+                        area.innerHTML += `
+                            <div class="msg-card">
+                                <div style="font-weight:bold; font-size:14px; margin-bottom:5px;">من: ${m.senderName} <span style="font-weight:normal; font-size:11px; float:left; color:gray">${time}</span></div>
+                                <div>${m.content}</div>
+                            </div>
+                        `;
+                    });
+                }
+            });
+        }
+
+        // --- 4. نظام المطور والإدارة ---
+        window.openDevModal = () => document.getElementById('devModal').style.display = 'flex';
+        
+        window.sendDevMsg = async () => {
+            const txt = document.getElementById('devMsgInput').value;
+            if(!txt.trim()) return;
+            try {
+                await addDoc(collection(db, "messages"), {
+                    senderId: currentUser.uid,
+                    senderName: currentUser.displayName,
+                    receiverId: "ADMIN_BOX", // صندوق بريد خاص
+                    content: txt,
+                    timestamp: serverTimestamp(),
+                    type: "admin_support"
+                });
+                alert("تم إرسال رسالتك للإدارة!");
+                closeModal('devModal');
+                document.getElementById('devMsgInput').value = "";
+            } catch(e) { alert("حدث خطأ"); }
+        };
+
+        function loadAdminMessages() {
+            // تحميل الرسائل الموجهة للصندوق "ADMIN_BOX"
+            const q = query(collection(db, "messages"), where("receiverId", "==", "ADMIN_BOX"), orderBy("timestamp", "desc"));
+            onSnapshot(q, (snapshot) => {
+                const area = document.getElementById('adminMsgArea');
+                const badge = document.getElementById('adminBadge');
+                
+                if(!snapshot.empty) {
+                    badge.style.display = 'inline-block';
+                    badge.innerText = snapshot.size;
+                    area.innerHTML = "";
+                    snapshot.forEach(doc => {
+                        const m = doc.data();
+                        const time = m.timestamp ? timeAgo(new Date(m.timestamp.seconds * 1000)) : "";
+                        area.innerHTML += `
+                            <div class="msg-card admin-msg-card">
+                                <div style="font-weight:bold; font-size:14px;">من: ${m.senderName} <span style="font-size:11px; float:left; color:#856404">${time}</span></div>
+                                <div style="margin-top:5px;">${m.content}</div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    area.innerHTML = "<p style='text-align:center; color:gray'>لا توجد شكاوى أو رسائل جديدة.</p>";
+                }
+            });
+        }
+
+        // --- دوال مساعدة للواجهة ---
+        window.closeModal = (id) => document.getElementById(id).style.display = 'none';
+        
+        window.switchTab = (tabName, btn) => {
+            // إخفاء كل الأقسام
+            document.getElementById('feedSection').style.display = 'none';
+            document.getElementById('inboxSection').style.display = 'none';
+            document.getElementById('adminSection').style.display = 'none';
+            
+            // إزالة التنشيط من كل الأزرار
+            document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+            
+            // تفعيل الزر والقسم المختار
+            btn.classList.add('active');
+            if(tabName === 'feed') document.getElementById('feedSection').style.display = 'block';
+            if(tabName === 'inbox') document.getElementById('inboxSection').style.display = 'block';
+            if(tabName === 'admin') document.getElementById('adminSection').style.display = 'block';
+        };
+    </script>
+</body>
+</html>
